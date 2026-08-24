@@ -1,0 +1,9 @@
+{
+  "name": "product-to-sheets-extension",
+  "version": "1.1.3",
+  "private": true,
+  "description": "Chrome Extension MV3 that scrapes supported retailer product data and appends each capture to Google Sheets.",
+  "scripts": {
+    "build:config": "node scripts/build-config.js"
+  }
+}
