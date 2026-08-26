@@ -43,8 +43,11 @@ const HEADER_ALIASES = {
     "Store",
     "Amazon",
     "Instacart",
+    "Walmart",
     "Amazon/Instacart",
-    "Amazon Instacart"
+    "Amazon Instacart",
+    "Amazon/Instacart/Walmart",
+    "Amazon Instacart Walmart"
   ],
 
   link: [
@@ -159,6 +162,16 @@ function doPost(e) {
     );
 
     ensureRowExists(sheet, targetRow);
+
+    // Cot Source cua Sheet co the dang la dropdown chi cho phep Amazon/Instacart.
+    // Neu retailer moi (vi du Walmart) chua co trong validation, tu bo sung vao
+    // validation cua dung o dich truoc khi ghi de khong lam request that bai.
+    ensureSourceValidationAllowsValue(
+      sheet,
+      targetRow,
+      columnIndexes.source,
+      valuesToWrite.source
+    );
 
     Object.keys(valuesToWrite).forEach(field => {
       const columnIndex = columnIndexes[field];
@@ -302,13 +315,13 @@ function getIdentityColumnIndexes(headerMap) {
 }
 
 /**
- * v1.1.3 khong con luu con tro dong. Giu cac ham nay de ban nang cap tu
+ * Gapless append khong con luu con tro dong. Giu cac ham nay de ban nang cap tu
  * v1.1.1/v1.1.2 co the chay ma khong bi loi; ham chi xoa property cu neu co.
  */
 function resetNextDataRowPointer() {
   clearLegacyNextRowProperties();
   Logger.log(
-    "v1.1.3 khong dung con tro dong. Da xoa cac property cu neu ton tai."
+    "Gapless append khong dung con tro dong. Da xoa cac property cu neu ton tai."
   );
 }
 
@@ -388,6 +401,144 @@ function inspectDataRow(rowIndex) {
   return result;
 }
 
+/**
+ * Dam bao o Source chap nhan marketplace dang duoc ghi.
+ *
+ * Ho tro hai kieu dropdown pho bien cua Google Sheets:
+ * - Dropdown nhap truc tiep danh sach gia tri (VALUE_IN_LIST).
+ * - Dropdown lay gia tri tu mot range (VALUE_IN_RANGE).
+ *
+ * Voi VALUE_IN_RANGE, script KHONG sua range nguon de tranh tac dong den cac
+ * sheet/rule khac. Chi o Source cua dong dang ghi duoc chuyen thanh danh sach
+ * cuc bo gom cac gia tri cu + retailer moi.
+ */
+function ensureSourceValidationAllowsValue(
+  sheet,
+  rowIndex,
+  columnIndex,
+  value
+) {
+  if (
+    !columnIndex ||
+    value === "" ||
+    value === null ||
+    value === undefined
+  ) {
+    return;
+  }
+
+  const range = sheet.getRange(rowIndex, columnIndex);
+  const rule = range.getDataValidation();
+
+  if (!rule) {
+    return;
+  }
+
+  const wantedValue = String(value).trim();
+
+  if (!wantedValue) {
+    return;
+  }
+
+  const criteriaType = rule.getCriteriaType();
+  const criteriaValues = rule.getCriteriaValues();
+  const listCriteria = SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST;
+  const rangeCriteria = SpreadsheetApp.DataValidationCriteria.VALUE_IN_RANGE;
+
+  if (criteriaType === listCriteria) {
+    const currentValues = Array.isArray(criteriaValues[0])
+      ? criteriaValues[0]
+      : [];
+
+    if (validationListContains(currentValues, wantedValue)) {
+      return;
+    }
+
+    const showDropdown = criteriaValues.length > 1
+      ? criteriaValues[1] !== false
+      : true;
+    const updatedValues = appendUniqueValidationValue(
+      currentValues,
+      wantedValue
+    );
+    const updatedRule = rule
+      .copy()
+      .withCriteria(listCriteria, [updatedValues, showDropdown])
+      .build();
+
+    range.setDataValidation(updatedRule);
+    return;
+  }
+
+  if (criteriaType === rangeCriteria) {
+    const sourceRange = criteriaValues[0];
+    const showDropdown = criteriaValues.length > 1
+      ? criteriaValues[1] !== false
+      : true;
+    let currentValues = [];
+
+    if (
+      sourceRange &&
+      typeof sourceRange.getDisplayValues === "function"
+    ) {
+      currentValues = sourceRange
+        .getDisplayValues()
+        .reduce((result, row) => result.concat(row), [])
+        .map(item => String(item || "").trim())
+        .filter(Boolean);
+    }
+
+    if (validationListContains(currentValues, wantedValue)) {
+      return;
+    }
+
+    const updatedValues = appendUniqueValidationValue(
+      currentValues,
+      wantedValue
+    );
+    const updatedRule = rule
+      .copy()
+      .withCriteria(listCriteria, [updatedValues, showDropdown])
+      .build();
+
+    range.setDataValidation(updatedRule);
+  }
+}
+
+function validationListContains(values, wantedValue) {
+  const normalizedWanted = normalizeValidationValue(wantedValue);
+
+  return values.some(value => {
+    return normalizeValidationValue(value) === normalizedWanted;
+  });
+}
+
+function appendUniqueValidationValue(values, valueToAdd) {
+  const result = [];
+  const seen = new Set();
+
+  values.concat([valueToAdd]).forEach(value => {
+    const text = String(value || "").trim();
+    const normalized = normalizeValidationValue(text);
+
+    if (!text || seen.has(normalized)) {
+      return;
+    }
+
+    seen.add(normalized);
+    result.push(text);
+  });
+
+  return result;
+}
+
+function normalizeValidationValue(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function getColumnIndexes(headerMap, valuesToWrite) {
   const columnIndexes = {};
 
@@ -407,7 +558,7 @@ function writeCellValue(sheet, rowIndex, columnIndex, field, value) {
   if (field === "image") {
     if (PRODUCT_IMAGE_MODE === "FORMULA") {
       range.setFormula('=IMAGE("' + escapeFormulaString(value) + '", 1)');
-      sheet.setRowHeight(rowIndex, 120);
+      sheet.setRowHeight(rowIndex, 75);
       return;
     }
 
@@ -504,6 +655,10 @@ function inferSourceFromLink(value) {
 
   if (/instacart\.com/i.test(text)) {
     return "Instacart";
+  }
+
+  if (/walmart\.com/i.test(text)) {
+    return "Walmart";
   }
 
   return "";

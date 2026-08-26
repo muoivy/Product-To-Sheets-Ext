@@ -88,7 +88,13 @@ async function sendProductToSheets(productData) {
   const responseText = await response.text();
 
   if (!response.ok) {
-    throw new Error(`Apps Script trả về lỗi HTTP ${response.status}: ${responseText}`);
+    const appsScriptError = extractAppsScriptHtmlError(responseText);
+
+    if (appsScriptError) {
+      throw new Error("Apps Script: " + appsScriptError);
+    }
+
+    throw new Error(`Apps Script trả về lỗi HTTP ${response.status}.`);
   }
 
   let result;
@@ -96,7 +102,15 @@ async function sendProductToSheets(productData) {
   try {
     result = JSON.parse(responseText);
   } catch (error) {
-    throw new Error("Apps Script không trả về JSON hợp lệ: " + responseText);
+    const appsScriptError = extractAppsScriptHtmlError(responseText);
+
+    if (appsScriptError) {
+      throw new Error("Apps Script: " + appsScriptError);
+    }
+
+    throw new Error(
+      "Apps Script không trả về JSON hợp lệ. Hãy kiểm tra deployment Web App."
+    );
   }
 
   if (!result.ok) {
@@ -104,4 +118,50 @@ async function sendProductToSheets(productData) {
   }
 
   return result;
+}
+
+
+function extractAppsScriptHtmlError(html) {
+  const text = String(html || "");
+
+  if (!/<html[\s>]/i.test(text)) {
+    return "";
+  }
+
+  const centeredError = text.match(
+    /<div[^>]*style=["'][^"']*text-align\s*:\s*center[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
+  );
+  const bodyError = text.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  const rawMessage = centeredError
+    ? centeredError[1]
+    : bodyError
+      ? bodyError[1]
+      : "";
+
+  return decodeBasicHtmlEntities(
+    rawMessage
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
+}
+
+function decodeBasicHtmlEntities(value) {
+  return String(value || "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#(\d+);/g, (match, code) => {
+      const codePoint = Number(code);
+      return Number.isFinite(codePoint) ? String.fromCodePoint(codePoint) : match;
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (match, code) => {
+      const codePoint = Number.parseInt(code, 16);
+      return Number.isFinite(codePoint) ? String.fromCodePoint(codePoint) : match;
+    });
 }

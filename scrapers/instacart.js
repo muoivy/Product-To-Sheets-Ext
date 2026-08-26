@@ -98,24 +98,274 @@
     return link.href;
   }
 
-  function getFirstProductImage(product) {
-    const image = product?.image;
-    const imageUrl = Array.isArray(image) ? image[0] : image;
+  const INSTACART_IMAGE_PLACEHOLDER_PATTERNS = [
+    /\/assets\/missing-item-/i,
+    /\bmissing[-_ ]?item\b/i,
+    /\bplaceholder\b/i,
+    /\bno[-_ ]?image\b/i,
+    /\bimage[-_ ]?not[-_ ]?available\b/i,
+    /\bdefault[-_ ]?(?:product[-_ ]?)?image\b/i
+  ];
 
-    if (isValidImageUrl(imageUrl)) {
-      return imageUrl;
+  function normalizeInstacartImageUrl(value) {
+    let url = String(value || "")
+      .replace(/\\u002F/gi, "/")
+      .replace(/\\\//g, "/")
+      .replace(/&amp;/gi, "&")
+      .trim();
+
+    if (url.startsWith("//")) {
+      url = `https:${url}`;
     }
 
-    for (const selector of INSTACART_CONFIG.imageSelectors) {
-      const element = document.querySelector(selector);
-      const src = element?.currentSrc || element?.src || element?.getAttribute("data-src");
+    return unwrapInstacartImageProxy(url);
+  }
 
-      if (isValidImageUrl(src)) {
-        return src;
+  function unwrapInstacartImageProxy(value) {
+    const url = String(value || "").trim();
+
+    if (!/^https?:\/\/(?:www\.)?instacart\.com\/image-server\//i.test(url)) {
+      return url;
+    }
+
+    let decoded = url;
+
+    try {
+      decoded = decodeURIComponent(url);
+    } catch (error) {
+      // Keep the original URL when percent-decoding fails.
+    }
+
+    // Instacart image-server URLs can contain unresolved template dimensions
+    // such as {width=}x{height=}. The original CDN image is embedded later in
+    // the proxy path. Google Sheets IMAGE() cannot reliably load the templated
+    // proxy, so store the direct CDN URL instead.
+    const absoluteMatches = Array.from(decoded.matchAll(
+      /https?:\/\/[^\s"'<>]+\.(?:jpe?g|png|webp)(?:\?[^\s"'<>]*)?/gi
+    ));
+
+    for (let index = absoluteMatches.length - 1; index >= 0; index--) {
+      const candidate = absoluteMatches[index][0];
+
+      if (!/^https?:\/\/(?:www\.)?instacart\.com\/image-server\//i.test(candidate)) {
+        return candidate;
       }
     }
 
-    return "";
+    try {
+      const parsed = new URL(decoded);
+      const segments = parsed.pathname.split("/").filter(Boolean);
+
+      for (let index = 0; index < segments.length; index++) {
+        const segment = segments[index];
+
+        if (!/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(segment)) {
+          continue;
+        }
+
+        if (/(?:^|\.)instacart\.com$/i.test(segment)) {
+          continue;
+        }
+
+        const path = segments.slice(index + 1).join("/");
+
+        if (!/\.(?:jpe?g|png|webp)(?:$|\?)/i.test(path)) {
+          continue;
+        }
+
+        return `https://${segment}/${path}`;
+      }
+    } catch (error) {
+      // Fall through to the original proxy URL if parsing fails.
+    }
+
+    return url;
+  }
+
+  function isInstacartPlaceholderImage(url) {
+    const normalized = normalizeInstacartImageUrl(url);
+
+    return INSTACART_IMAGE_PLACEHOLDER_PATTERNS.some(pattern => pattern.test(normalized));
+  }
+
+  function isUsableInstacartImageUrl(url) {
+    const normalized = normalizeInstacartImageUrl(url);
+
+    if (!normalized || !/^https?:\/\//i.test(normalized) || isInstacartPlaceholderImage(normalized)) {
+      return false;
+    }
+
+    // Keep the shared extension check, but also allow Instacart/CDN image URLs
+    // that do not expose a file extension in the path.
+    return isValidImageUrl(normalized) ||
+      /(?:product-image|images?\/|image\/|cloudfront\.net|instacart)/i.test(normalized);
+  }
+
+  function scoreInstacartImageUrl(url) {
+    const normalized = normalizeInstacartImageUrl(url);
+    let score = 0;
+
+    if (/product-image/i.test(normalized)) score += 80;
+    if (/cloudfront\.net/i.test(normalized)) score += 15;
+    if (/\.(?:jpe?g|png|webp)(?:\?|$)/i.test(normalized)) score += 10;
+    if (/(?:^|\/)(?:images?|image)(?:\/|[-_])/i.test(normalized)) score += 20;
+    if (/\/assets\//i.test(normalized)) score -= 40;
+    if (/(?:logo|icon|sprite|avatar|badge)/i.test(normalized)) score -= 100;
+
+    return score;
+  }
+
+  function getImageCandidatesFromProduct(product) {
+    const image = product?.image;
+    const rawImages = Array.isArray(image) ? image : [image];
+
+    return rawImages
+      .map(item => typeof item === "string" ? item : item?.url || item?.contentUrl || "")
+      .map(normalizeInstacartImageUrl)
+      .filter(isUsableInstacartImageUrl);
+  }
+
+  function getProductScopedImageCandidates(productId) {
+    const html = getProductScopedImageText(
+      decodeHtml(document.documentElement.innerHTML),
+      productId
+    )
+      .replace(/\\u002F/gi, "/")
+      .replace(/\\\//g, "/")
+      .replace(/&amp;/gi, "&");
+
+    if (!html) {
+      return [];
+    }
+
+    const candidates = [];
+    const propertyPatterns = [
+      /"(?:imageUrl|image_url|largeImageUrl|thumbnailUrl|productImageUrl|image)"\s*:\s*"(https?:\/\/[^"<>]+)"/gi,
+      /(https?:\/\/[^"'<>\s]+(?:product-image|\.jpe?g|\.png|\.webp)[^"'<>\s]*)/gi
+    ];
+
+    for (const pattern of propertyPatterns) {
+      let match;
+
+      while ((match = pattern.exec(html)) !== null) {
+        const candidate = normalizeInstacartImageUrl(match[1]);
+
+        if (isUsableInstacartImageUrl(candidate)) {
+          candidates.push(candidate);
+        }
+      }
+    }
+
+    return Array.from(new Set(candidates))
+      .sort((a, b) => scoreInstacartImageUrl(b) - scoreInstacartImageUrl(a));
+  }
+
+  function getProductScopedImageText(html, productId) {
+    if (!productId) {
+      return "";
+    }
+
+    const escapedProductId = escapeRegExp(productId);
+    const anchors = [
+      new RegExp(`"itemId"\\s*:\\s*"items_\\d+-${escapedProductId}"`, "i"),
+      new RegExp(`"id"\\s*:\\s*"items_\\d+-${escapedProductId}"`, "i"),
+      new RegExp(`"product_id"\\s*:\\s*"${escapedProductId}"`, "i"),
+      new RegExp(`"productId"\\s*:\\s*"${escapedProductId}"`, "i")
+    ];
+    const chunks = [];
+
+    for (const anchor of anchors) {
+      const match = anchor.exec(html);
+
+      if (!match) {
+        continue;
+      }
+
+      const start = Math.max(0, match.index - 8000);
+      const end = Math.min(html.length, match.index + 24000);
+      chunks.push(html.slice(start, end));
+    }
+
+    return chunks.join("\n");
+  }
+
+  function getDomImageCandidates(productName) {
+    const selectors = [
+      "main [data-testid*='product-image' i] img",
+      "main [data-testid*='product-image' i]",
+      "main [aria-label*='product image' i] img",
+      "main img[src*='product-image']",
+      "img[src*='product-image']",
+      "main picture img",
+      "picture img"
+    ];
+    const candidates = [];
+    const normalizedName = cleanText(productName).toLowerCase();
+
+    for (const selector of selectors) {
+      const elements = Array.from(document.querySelectorAll(selector));
+
+      for (const element of elements) {
+        const alt = cleanText(element?.getAttribute?.("alt") || "").toLowerCase();
+        const sources = [
+          element?.currentSrc,
+          element?.src,
+          element?.getAttribute?.("data-src"),
+          element?.getAttribute?.("data-lazy-src")
+        ];
+        const srcset = element?.getAttribute?.("srcset") || element?.getAttribute?.("data-srcset") || "";
+
+        if (srcset) {
+          srcset.split(",").forEach(part => {
+            const url = cleanText(part).split(/\s+/)[0];
+            if (url) {
+              sources.push(url);
+            }
+          });
+        }
+
+        for (const source of sources) {
+          const candidate = normalizeInstacartImageUrl(source);
+
+          if (!isUsableInstacartImageUrl(candidate)) {
+            continue;
+          }
+
+          let score = scoreInstacartImageUrl(candidate);
+
+          if (/main/i.test(selector)) score += 20;
+          if (normalizedName && alt && (alt.includes(normalizedName) || normalizedName.includes(alt))) score += 30;
+
+          candidates.push({ url: candidate, score });
+        }
+      }
+    }
+
+    return candidates
+      .sort((a, b) => b.score - a.score)
+      .map(item => item.url)
+      .filter((url, index, all) => all.indexOf(url) === index);
+  }
+
+  function getFirstProductImage(product, productId) {
+    const productCandidates = getImageCandidatesFromProduct(product);
+
+    if (productCandidates.length > 0) {
+      return productCandidates[0];
+    }
+
+    // Prefer image URLs found close to the current product ID in Instacart's
+    // embedded app state before using broad DOM fallbacks. This avoids taking
+    // a related-product image when the page contains many product cards.
+    const scopedCandidates = getProductScopedImageCandidates(productId);
+
+    if (scopedCandidates.length > 0) {
+      return scopedCandidates[0];
+    }
+
+    const domCandidates = getDomImageCandidates(product?.name || "");
+
+    return domCandidates[0] || "";
   }
 
   function getBrand(product) {
@@ -320,7 +570,7 @@
       brand: getBrand(product),
       price: getPrice(product, productId),
       variants: getVariants(product),
-      image: getFirstProductImage(product)
+      image: getFirstProductImage(product, productId)
     };
 
     if (!data.link) {

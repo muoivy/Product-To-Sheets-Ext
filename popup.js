@@ -5,12 +5,14 @@ const CONTENT_SCRIPT_FILES = [
   "scrapers/shared.js",
   "scrapers/amazon.js",
   "scrapers/instacart.js",
+  "scrapers/walmart.js",
   "content.js"
 ];
 
 const SUPPORTED_HOSTS = [
   /(^|\.)amazon\./i,
-  /(^|\.)instacart\.com$/i
+  /(^|\.)instacart\.com$/i,
+  /(^|\.)walmart\.com$/i
 ];
 
 function setStatus(message, type = "") {
@@ -66,7 +68,7 @@ getProductBtn.addEventListener("click", async () => {
     }
 
     if (!tab.url || !isSupportedProductUrl(tab.url)) {
-      throw new Error("Vui lòng mở trang chi tiết sản phẩm Amazon hoặc Instacart trước khi bấm Get Product.");
+      throw new Error("Vui lòng mở trang chi tiết sản phẩm Amazon, Instacart hoặc Walmart trước khi bấm Get Product.");
     }
 
     const scrapeResult = await scrapeCurrentTab(tab.id);

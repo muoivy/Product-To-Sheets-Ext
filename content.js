@@ -8,7 +8,8 @@
   const SCRAPE_ACTIONS = new Set([
     "SCRAPE_PRODUCT",
     "SCRAPE_AMAZON_PRODUCT",
-    "SCRAPE_INSTACART_PRODUCT"
+    "SCRAPE_INSTACART_PRODUCT",
+    "SCRAPE_WALMART_PRODUCT"
   ]);
 
   function getScraperForCurrentPage() {
