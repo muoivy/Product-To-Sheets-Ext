@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Product To Sheets</title>
+  <style>
+    body {
+      width: 300px;
+      margin: 0;
+      padding: 16px;
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+      color: #222;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .header-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      flex: 0 0 auto;
+      display: block;
+    }
+
+    h1 {
+      font-size: 16px;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 6px;
+      background: #108910;
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0d720d;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .settings-button {
+      width: auto;
+      padding: 6px 9px;
+      background: #fff;
+      color: #343538;
+      border: 1px solid #d4d5d8;
+      font-size: 12px;
+    }
+
+    .settings-button:hover {
+      background: #f0f1f2;
+    }
+
+    .intro {
+      margin: 10px 1px 0;
+      color: #4f555b;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .intro-detail {
+      margin: 4px 1px 0;
+      color: #73787e;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    #status {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.4;
+      background: #fff;
+      border: 1px solid #ddd;
+      white-space: pre-wrap;
+    }
+
+    .success { color: #0a7a2f; }
+    .error { color: #c62828; }
+    .loading { color: #555; }
+    .warning { color: #8a5a00; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-left">
+      <img class="header-icon" src="icons/icon32.png" alt="Product To Sheets icon" />
+      <h1>Product To Sheets</h1>
+    </div>
+    <button id="settingsBtn" class="settings-button" type="button">Settings</button>
+  </div>
+
+  <button id="getProductBtn" type="button">Get Product</button>
+
+  <p class="intro">Export product data from Amazon, Walmart, and Instacart directly to your Google Sheet.</p>
+  <p class="intro-detail">Title, product ID, brand, prices, stock, ratings, rating count, images, and more.</p>
+
+  <div id="status">Checking Google Sheets connection...</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

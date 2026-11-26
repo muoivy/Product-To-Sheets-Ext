@@ -1,0 +1,40 @@
+{
+   "action": {
+      "default_icon": {
+         "16": "icons/icon16.png",
+         "32": "icons/icon32.png"
+      },
+      "default_popup": "popup.html",
+      "default_title": "Product To Sheets"
+   },
+   "background": {
+      "service_worker": "background.js"
+   },
+   "content_scripts": [ {
+      "js": [ "scrapers/shared.js", "scrapers/amazon.js", "scrapers/instacart.js", "scrapers/walmart.js", "content.js" ],
+      "matches": [ "*://*.amazon.com/*", "*://*.instacart.com/*", "*://*.walmart.com/*" ],
+      "run_at": "document_idle"
+   } ],
+   "description": "Export product data from Amazon, Walmart, and Instacart directly to Google Sheets.",
+   "externally_connectable": {
+      "matches": [ "https://muoivy.com/*" ]
+   },
+   "host_permissions": [ "*://*.amazon.com/*", "*://*.instacart.com/*", "*://*.walmart.com/*", "https://sheets.googleapis.com/*" ],
+   "icons": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+   },
+   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvdbAUvCY4ea413fjsmQHY/GMYhqqLuzSJWwtO2PLUyMYNv/DU08+rexlXcgFZwYu3XSAMztjXIL5wqlMbelNFOdsldISVCnijsjgVD1xqHG7/hjMUz3h52FpkWbd8e5uyz0UszOFnqo8W2TB41AGXaUkxwaF/SbIQvcDDdYPuu1vca8xXzGFphqb7EzGa6M7o1aXHi2hMozHOL/avqBPXmAs9DKWbUQdkdOX+Nm/7DRFqlJPJUCh1s4RjI2zsUwo9Rj1XX7czTBh9dOg0kb5t29o5GZ9GlNuv/UXfAY6fno6Rj4nAWCgEWFRlh/wgmbzopNRNO3jLfKFWelLCr30RQIDAQAB",
+   "manifest_version": 3,
+   "name": "Product To Sheets",
+   "oauth2": {
+      "client_id": "406014286266-204gi15asmbecqthgmnuumhe9ki3imeo.apps.googleusercontent.com",
+      "scopes": [ "https://www.googleapis.com/auth/drive.file" ]
+   },
+   "options_page": "options.html",
+   "permissions": [ "activeTab", "scripting", "identity", "storage" ],
+   "update_url": "https://clients2.google.com/service/update2/crx",
+   "version": "2.6.2"
+}

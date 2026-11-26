@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Product To Sheets - Settings</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f6f7f8;
+      color: #242529;
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 20px auto;
+      padding: 0 18px 28px;
+    }
+
+    .page-header {
+      margin-bottom: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .header-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      flex: 0 0 64px;
+      display: block;
+    }
+
+    .header-copy {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 23px;
+      margin: 0;
+      line-height: 1.1;
+    }
+
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      padding: 2px 7px;
+      border: 1px solid #d7d9dc;
+      border-radius: 999px;
+      background: #fff;
+      color: #62666c;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: #62666c;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 700px) {
+      .page-header {
+        gap: 12px;
+      }
+
+      .header-logo {
+        width: 52px;
+        height: 52px;
+        flex-basis: 52px;
+        border-radius: 12px;
+      }
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.72fr) minmax(540px, 1.55fr);
+      gap: 14px;
+      margin-bottom: 14px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e1e2e4;
+      border-radius: 11px;
+      padding: 15px;
+    }
+
+    .card h2 {
+      font-size: 16px;
+      margin: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 11px;
+    }
+
+    .section-copy {
+      min-width: 0;
+    }
+
+    .section-copy .hint {
+      margin-top: 4px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    label {
+      display: block;
+      margin: 0 0 5px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #c7c8cd;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #fff;
+      color: #242529;
+      min-height: 36px;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      outline: 2px solid rgba(16, 137, 16, 0.18);
+      border-color: #108910;
+    }
+
+    select:disabled {
+      background: #f2f3f4;
+      color: #8a8d91;
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      min-height: 34px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #108910;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    button.secondary {
+      background: #fff;
+      color: #343538;
+      border: 1px solid #c7c8cd;
+    }
+
+    button.danger {
+      background: #fff;
+      color: #bb1c1b;
+      border: 1px solid #e3b2b2;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 9px;
+      padding: 7px 9px;
+      background: #f6f7f8;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .success { color: #0d720d; }
+    .error { color: #bb1c1b; }
+    .warning { color: #8a5a00; }
+
+    .hint {
+      font-size: 11px;
+      line-height: 1.35;
+      color: #72767e;
+    }
+
+    .account-actions {
+      margin-top: 9px;
+    }
+
+    .sheet-fields {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(180px, 0.72fr);
+      gap: 10px;
+      align-items: end;
+    }
+
+    .sheet-actions {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .sheet-actions-left,
+    .sheet-actions-right {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .create-hint {
+      margin-left: 2px;
+    }
+
+    .mapping-card {
+      padding-bottom: 13px;
+    }
+
+    .mapping-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mapping-toolbar-left,
+    .mapping-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .field-count {
+      font-size: 12px;
+      color: #72767e;
+      white-space: nowrap;
+    }
+
+    .mapping-panel {
+      border: 1px solid #e1e2e4;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #e8e9eb;
+    }
+
+    #fieldMappingRows {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: #e8e9eb;
+    }
+
+    .mapping-row {
+      display: grid;
+      grid-template-columns: 22px minmax(108px, 0.72fr) minmax(150px, 1.35fr);
+      gap: 8px;
+      align-items: center;
+      min-width: 0;
+      padding: 7px 9px;
+      background: #fff;
+    }
+
+    .mapping-field {
+      min-width: 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .toggle-wrap input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .mapping-row select {
+      min-width: 0;
+      min-height: 34px;
+      padding: 7px 9px;
+      font-size: 12.5px;
+    }
+
+    @media (max-width: 980px) {
+      @media (max-width: 700px) {
+      .page-header {
+        gap: 12px;
+      }
+
+      .header-logo {
+        width: 52px;
+        height: 52px;
+        flex-basis: 52px;
+        border-radius: 12px;
+      }
+    }
+
+    .setup-grid {
+        grid-template-columns: 1fr;
+      }
+
+      #fieldMappingRows {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        margin-top: 12px;
+        padding: 0 10px 20px;
+      }
+
+      .sheet-fields {
+        grid-template-columns: 1fr;
+      }
+
+      .mapping-row {
+        grid-template-columns: 22px minmax(100px, 0.75fr) minmax(130px, 1.25fr);
+      }
+
+      .mapping-toolbar-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <img class="header-logo" src="icons/icon128.png" alt="Product To Sheets icon" />
+      <div class="header-copy">
+        <div class="title-row">
+          <h1>Product To Sheets</h1>
+          <span id="versionBadge" class="version-badge" aria-label="Extension version"></span>
+        </div>
+        <p class="subtitle">Export product data from Amazon, Walmart, and Instacart directly to Google Sheets.<br>Connect your Google account, choose a spreadsheet, and map only the fields you want to export.</p>
+      </div>
+    </header>
+
+    <div class="setup-grid">
+      <section class="card">
+        <div class="section-head">
+          <div class="section-copy">
+            <h2>1. Google Account</h2>
+            <div class="hint">Authorize this extension to access Google Sheets.</div>
+          </div>
+        </div>
+
+        <div class="button-row account-actions">
+          <button id="connectBtn" type="button">Connect Google</button>
+          <button id="disconnectBtn" class="danger" type="button" hidden>Disconnect</button>
+        </div>
+        <div id="googleStatus" class="status">Checking Google connection...</div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div class="section-copy">
+            <h2>2. Google Sheet</h2>
+            <div class="hint">Paste a spreadsheet URL or ID, then authorize that exact Google Sheet.</div>
+          </div>
+        </div>
+
+        <div class="sheet-fields">
+          <div>
+            <label for="spreadsheetInput">Spreadsheet URL or ID</label>
+            <input
+              id="spreadsheetInput"
+              type="text"
+              placeholder="https://docs.google.com/spreadsheets/d/.../edit"
+              autocomplete="off"
+            />
+          </div>
+
+          <div>
+            <label for="sheetNameInput">Sheet tab</label>
+            <input id="sheetNameInput" type="text" value="Listing Product" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="sheet-actions">
+          <div class="sheet-actions-left">
+            <button id="authorizeSheetBtn" type="button">Authorize Sheet</button>
+            <button id="loadColumnsBtn" class="secondary" type="button">Load Columns</button>
+            <button id="openSheetBtn" class="secondary" type="button">Open Sheet</button>
+          </div>
+          <div class="sheet-actions-right">
+            <button id="createSheetBtn" class="secondary" type="button">Create New Google Sheet</button>
+            <span id="createSheetHint" class="hint create-hint">Uses the selected fields below.</span>
+          </div>
+        </div>
+
+        <div id="sheetStatus" class="status">No Sheet loaded yet.</div>
+      </section>
+    </div>
+
+    <section class="card mapping-card">
+      <div class="section-head">
+        <div class="section-copy">
+          <h2>3. Export Fields &amp; Column Mapping</h2>
+          <div class="hint">Enable a product field, then choose the Google Sheet column that should receive it.</div>
+        </div>
+        <div id="fieldCount" class="field-count"></div>
+      </div>
+
+      <div class="mapping-toolbar">
+        <div class="mapping-toolbar-left">
+          <button id="selectAllFieldsBtn" class="secondary" type="button">Select All</button>
+          <button id="autoMapBtn" class="secondary" type="button">Auto-map</button>
+        </div>
+        <div class="mapping-toolbar-right">
+          <button id="saveConfigBtn" type="button">Save Configuration</button>
+        </div>
+      </div>
+
+      <div class="mapping-panel">
+        <div id="fieldMappingRows"></div>
+      </div>
+
+      <div id="mappingStatus" class="status">Load a Sheet to configure column mapping.</div>
+    </section>
+  </main>
+
+  <script src="options.js"></script>
+</body>
+</html>
